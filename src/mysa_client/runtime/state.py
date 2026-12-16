@@ -107,6 +107,14 @@ class DeviceView:
         if self.local_ok:
             value = self.local.get("current_action")
             return str(value) if value in ("heating", "cooling", "idle") else None
+        if self.family == ModelFamily.INFLOOR:
+            # An In-Floor's cloud duty value doesn't follow its relay: owners
+            # report it above zero on idle floors. Only the live relay state
+            # (MQTT heatStat, carried here as duty_cycle) says what it's doing.
+            relay = self._live_duty_cycle()
+            if relay is None:
+                return None
+            return "heating" if relay > 0 else "idle"
         if (
             not self.state
             or self.state.heating is None
@@ -117,11 +125,16 @@ class DeviceView:
             return "idle"
         return "cooling" if mode == Mode.COOL else "heating"
 
+    def _live_duty_cycle(self) -> float | None:
+        live = self.mqtt.get("duty_cycle")
+        if not valid_value("duty_cycle", live):
+            return None
+        return number(live)
+
     @property
     def heat_fraction(self) -> float | None:
         """Live duty cycle, local relay state, or a fresh cloud heating average."""
-        live = self.mqtt.get("duty_cycle")
-        if valid_value("duty_cycle", live) and (numeric := number(live)) is not None:
+        if (numeric := self._live_duty_cycle()) is not None:
             return 0.0 if self.mode is not None and self.mode != Mode.HEAT else numeric
         if self.local_ok:
             action = self.action
@@ -130,6 +143,8 @@ class DeviceView:
             return None
         if self.state.mode != Mode.HEAT:
             return 0.0
+        if self.family == ModelFamily.INFLOOR:
+            return None  # See action: the cloud duty isn't the relay.
         return (
             self.measurement("duty_cycle")[0]
             if self.cloud_fresh("duty_cycle")

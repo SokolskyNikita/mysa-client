@@ -204,8 +204,16 @@ class MysaClient:
         body: Any = None,
         params: Mapping[str, str | int] | None = None,
         base_url: str | None = None,
+        missing_ok: bool = False,
         _retry_auth: bool = True,
     ) -> Any:
+        """Send one request.
+
+        ``missing_ok`` marks a 404 as an ordinary answer for this route (no
+        hold is set, say). It is still raised as ``MysaNotFoundError`` for the
+        caller to turn into ``None``, but the trace reports it as accepted, so
+        an observer doesn't count routine polling as failed requests.
+        """
         started = time.monotonic()
         metadata = {
             "route": route_template(path),
@@ -264,18 +272,19 @@ class MysaClient:
             msg = f"{method} {route_template(path)} failed (connection error)"
             raise MysaConnectionError(msg) from err
 
+        answered = 200 <= status < 300 or (status == 404 and missing_ok)
         self._trace(
             "request",
             **metadata,
             http_status=status,
             error="none"
-            if 200 <= status < 300
+            if answered
             else "rate_limited"
             if status == 429
             else "connection_error"
             if status >= 500
             else "request_rejected",
-            status="accepted" if 200 <= status < 300 else "failed",
+            status="accepted" if answered else "failed",
             duration_ms=round((time.monotonic() - started) * 1000, 1),
         )
         if status == 401 and _retry_auth:
@@ -289,6 +298,7 @@ class MysaClient:
                 body=body,
                 params=params,
                 base_url=base_url,
+                missing_ok=missing_ok,
                 _retry_auth=False,
             )
         if status in (401, 403):
@@ -947,6 +957,10 @@ class MysaClient:
         if raw:
             body["rawReadings"] = list(raw)
         data = await self._request("POST", f"/telemetry/usage/{device_id}", body=body)
+        if isinstance(data, dict):
+            # Another project reports a single day answered as one object. Not
+            # seen here (a Baseboard Lite answers with a list), so unverified.
+            data = [data]
         if not isinstance(data, list):
             return []
         days = [UsageDay.from_api(day) for day in data if isinstance(day, dict)]
@@ -1018,7 +1032,9 @@ class MysaClient:
     async def get_hold(self, device_id: str) -> dict[str, Any] | None:
         """The active hold, or None when the thermostat follows its schedule."""
         try:
-            data = await self._request("GET", f"/schedule/hold/{device_id}")
+            data = await self._request(
+                "GET", f"/schedule/hold/{device_id}", missing_ok=True
+            )
         except MysaNotFoundError:
             return None
         return data if isinstance(data, dict) else None

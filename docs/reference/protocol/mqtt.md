@@ -96,7 +96,7 @@ authentication. No thermostat-authenticated MQTT client has been established.
 | Device topic | `/v1/dev/{deviceId}/in` for publishes; `/v1/dev/{deviceId}/out` for subscriptions |
 | QoS | Normally QoS 1; app publishes are not retained |
 | Device ID | Account API `Id`, used verbatim |
-| Publish pacing | The observed app queued publishes about 350 ms apart; the Python client does not impose that delay |
+| Publish pacing | The observed app queued publishes about 350 ms apart; the Python client does not impose that delay. Another project measured, on Baseboard V2 units, that a setpoint published under 20 ms after a mode change was lost in 29 of 35 cases and in none of 19 sent 1 s or more apart ([mysa2mqtt pull request 336](https://github.com/bourquep/mysa2mqtt/pull/336)), so leave a second or more between two commands to one thermostat, or send both in one message. On a Baseboard Lite (firmware 3.17.5.13) on 2026-12-15, a mode change followed by a setpoint was applied every time over HomeKit (20 of 20) and through the HTTPS state route with the two writes sent together, back to back, 0.5 s and 1 s apart (24 of 24). MQTT commands were not part of that test |
 
 AWS IoT policy management uses the separate control-plane service name `iot`.
 

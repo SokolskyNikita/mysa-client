@@ -361,3 +361,7 @@ MODEL_NAMES: Final[dict[str, str]] = {
     "WHC-V1-0": "Mysa Water Heater Controller",
 }
 TESTED_MODELS: Final = frozenset({"BB-V2-0-L"})
+# Models the maintainers have not tested, but whose owners reported local
+# control working (mode and setpoint changes over HomeKit). It says nothing
+# about the cloud or MQTT paths on these models.
+OWNER_REPORTED_MODELS: Final = frozenset({"BB-V2-0", "INF-V1-0"})

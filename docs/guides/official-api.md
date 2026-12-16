@@ -6,7 +6,7 @@ in with Mysa and approves access. This page says what it is, how to get
 started with it, and why this library doesn't use it yet.
 
 Everything here comes from Mysa's published documentation, read on
-2026-11-15. We have not called the API ourselves. Where this page and Mysa's
+2026-11-15 and again on 2026-12-16. We have not called the API ourselves. Where this page and Mysa's
 documentation disagree, Mysa's is right.
 
 - [Where to find it](#where-to-find-it)
@@ -24,7 +24,10 @@ documentation disagree, Mysa's is right.
 | OpenAPI document | <https://consumer-api.mysa.cloud/v1/openapi.json> (version 1.0.0) |
 | Tools for AI assistants (MCP) | <https://consumer-api.mysa.cloud/v1/agents> |
 | What Mysa tells customers about connected apps | <https://consumer-api.mysa.cloud/v1/terms> |
-| Questions and access requests | `support@getmysa.com` |
+| Developer portal (register a client) | <https://developers.mysa.cloud> |
+| Connected app agreement for developers | <https://consumer-api.mysa.cloud/v1/developer-terms> (effective 12 November 2026) |
+| Questions about the API | `developer@getmysa.com` |
+| Reporting a leaked token | `security@getmysa.com` |
 
 ## What it offers
 
@@ -56,10 +59,13 @@ its `hc-mysa` plugin.
 Mysa's [getting-started guide](https://github.com/empoweredhomes/mysa-api-examples)
 has the full steps and runnable examples. In outline:
 
-1. **Ask Mysa for a client.** There is no self-service sign-up. Email
-   `support@getmysa.com` with your app's name and publisher, what it does,
-   every redirect address it will use, and the scopes it needs. Mysa replies
-   with a `client_id` if it approves the app.
+1. **Register a client on Mysa's developer portal.** Since 7 December 2026
+   this is self-service at <https://developers.mysa.cloud>: accept the
+   connected app agreement, sign in with your Mysa account, and give your
+   app's name (it may not contain "Mysa"), its redirect addresses and the
+   scopes it needs. The client works at once, with no review. Scopes are
+   fixed when the client is created. Before that date a client had to be
+   requested by email.
 2. **Send the customer to Mysa's sign-in page.** The API uses the OAuth 2.0
    authorization code flow with PKCE. The customer signs in and approves
    access on Mysa's page, so your app never sees their password. There is no
@@ -103,10 +109,15 @@ integration talk to thermostats locally over HomeKit and, for cloud features,
 through the same API Mysa's mobile app uses. We'd like to support the official
 API too. A few things need settling first:
 
-- **Access is granted per app.** A library can't give each of its users a
-  client, and we don't yet know whether one client could be shared by
-  everyone who installs an open-source project. The terms for developers are
-  set out in Mysa's written approval, which we haven't asked for or seen.
+- **Access is granted per app, under Mysa's connected app agreement.**
+  Registering a client means accepting it. Among other things, it says a
+  developer must not use a customer's Mysa password, must not access
+  undocumented, mobile or internal Mysa endpoints, and needs Mysa's written
+  consent to offer a service that mainly passes API access on to others
+  (sections 4.2(a), (b) and (g)). This library's cloud features sign in
+  with the owner's password and use the mobile app's API, and a library
+  can't give each of its users a client. How those fit together needs
+  settling with Mysa first.
 - **The 30-day sign-in doesn't suit an always-on setup.** A home automation
   system is expected to keep running unattended. Asking the owner to sign in
   again every month would be a step back from how it works today.
@@ -117,9 +128,8 @@ API too. A few things need settling first:
 - **It is a cloud API.** This project's main aim is local control, which the
   official API isn't meant to provide. It would sit alongside HomeKit, not
   replace it.
-- **We haven't been able to try it.** Without an approved client we can only
-  go by the documentation, and we'd want to test against real thermostats
-  before shipping anything.
+- **We haven't tried it.** We can only go by the documentation so far, and
+  we'd want to test against real thermostats before shipping anything.
 
 Once those are worked out, we hope to add the official API as a supported way
 to reach Mysa's cloud. An API that Mysa documents and versions is a better
