@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0 (2026-12-15)
+
+- `OWNER_REPORTED_MODELS` (`BB-V2-0` and `INF-V1-0`): models we have not
+  tested, but whose owners reported local mode and setpoint changes working.
+  `TESTED_MODELS` is unchanged. A caller can use the new set to tell "an owner
+  says it works" from "nobody has reported on it".
+- In-Floor: `DeviceView.action` and `DeviceView.heat_fraction` no longer read
+  the cloud's duty value for this family when HomeKit is down. Owners of six
+  In-Floor units, in another project's tracker, showed that value staying
+  above zero while the floor was idle, so an idle floor read as heating. Both
+  now use the live relay state from MQTT when there is one and are unknown
+  otherwise. Not verified on a device here. Other families are unchanged.
+- `get_hold()` no longer reports "no hold" to `event_callback` as a failed
+  request. The 404 is traced with status `accepted`, so an observer's log
+  isn't filled by routine polling.
+- `get_usage()` reads an answer that is a single day object as a one-day
+  list instead of returning nothing. Another project reports Mysa answering
+  that way. Not seen on a Baseboard Lite, so unverified.
+- Docs: Mysa's official Consumer API has had a self-service developer portal
+  since 2026-12-07, with a connected app agreement; the guide says what
+  changed and what the agreement means for this library. The MQTT reference
+  records another project's measurement of setpoints lost right after a mode
+  change, and a Baseboard Lite test of the same sequence over HomeKit and the
+  HTTPS state route (44 of 44 applied).
+
 ## 0.5.0 (2026-11-15)
 
 - Water Heater Controller: `model_family()` recognises `WHC-V1-0` and `WHC-V1`

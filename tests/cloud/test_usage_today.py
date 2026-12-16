@@ -196,3 +196,33 @@ async def test_get_usage_today_name_override_and_default_now(
     # Without an override, a fixed-offset zone sends its str(), here "UTC".
     await _client(session).get_usage_today(DEVICE_ID, UTC)
     assert cloud.calls("POST", USAGE_PATH)[-1]["timezone"] == "UTC"
+
+
+async def test_get_usage_accepts_one_day_as_a_single_object(
+    session, cloud: FakeCloud
+) -> None:
+    """A lone day object is read as a one-day list instead of as nothing."""
+    midnight = _utc(2026, 11, 1, 4)
+    cloud.usage = _api_day(midnight, 900.0)
+    (day,) = await _client(session).get_usage(
+        DEVICE_ID, "UTC", midnight, midnight + timedelta(hours=1)
+    )
+    assert day.heat_seconds == 900.0
+
+
+async def test_no_hold_is_not_traced_as_a_failed_request(
+    session, cloud: FakeCloud
+) -> None:
+    """A 404 for 'no hold' is an ordinary answer; any other 404 is a failure."""
+    client = _client(session)
+    events: list[dict[str, object]] = []
+    client.event_callback = lambda event, fields: events.append(
+        {"event": event, **fields}
+    )
+    assert await client.get_hold(DEVICE_ID) is None
+    (hold,) = [e for e in events if e["event"] == "request"]
+    assert (hold["http_status"], hold["status"], hold["error"]) == (
+        404,
+        "accepted",
+        "none",
+    )

@@ -87,3 +87,26 @@ def test_selection_does_not_mutate_observation_clock():
     view = DeviceView(state=reported, cloud_fresh=lambda _: True)
     assert view.measurement("humidity") == (40, "cloud")
     assert reported.observations["humidity"].observed_at == now
+
+
+def test_in_floor_cloud_duty_is_not_its_relay():
+    """An idle In-Floor reports a non-zero cloud duty, so only MQTT decides."""
+    view = DeviceView(
+        family=ModelFamily.INFLOOR,
+        state=state(mode=Mode.HEAT, duty_cycle=0.44),
+        cloud_ok=True,
+        cloud_fresh=lambda _: True,
+    )
+    assert view.action is None
+    assert view.heat_fraction is None
+    assert replace(view, mqtt={"duty_cycle": 0}).action == "idle"
+    assert replace(view, mqtt={"duty_cycle": 0}).heat_fraction == 0
+    assert replace(view, mqtt={"duty_cycle": 1}).action == "heating"
+    assert replace(view, mqtt={"duty_cycle": 1}).heat_fraction == 1
+    assert replace(view, state=state(mode=Mode.OFF)).action == "off"
+    # Other heaters keep reading a fresh cloud duty as heating.
+    assert replace(view, family=ModelFamily.BASEBOARD_V2).action == "heating"
+    # With HomeKit up, the thermostat's own report is used, as before.
+    local = replace(view, local_ok=True, local={"current_action": "idle"})
+    assert local.action == "idle"
+    assert local.heat_fraction == 0
